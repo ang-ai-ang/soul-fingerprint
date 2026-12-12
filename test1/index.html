@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#0a0910" />
+<title>灵魂指纹鉴定所 · 七宗罪七美德 × 皮纹</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+<div class="bg-stars" aria-hidden="true"></div>
+<div class="bg-grain" aria-hidden="true"></div>
+<div class="orb orb-1" aria-hidden="true"></div>
+<div class="orb orb-2" aria-hidden="true"></div>
+<div class="orb orb-3" aria-hidden="true"></div>
+<div class="bg-vignette" aria-hidden="true"></div>
+
+<main class="app">
+
+  <!-- ========== 封面 ========== -->
+  <section class="screen active" id="screen-cover">
+    <div class="cover">
+      <p class="kicker">SOUL SCAN · 灵魂鉴定所</p>
+      <h1>你的手指<br /><span>会出卖你吗？</span></h1>
+      <p class="lead">七宗罪 × 七美德 人格量表　·　十指纹型档案</p>
+      <p class="desc">
+        先做 28 道题，得到你的「罪与德」雷达图；
+        再对照教程，录入十根手指的皮纹类型；
+        最后看看——掌心的纹路，和你的灵魂，有没有哪怕一点点关系。
+      </p>
+      <div class="chips">
+        <span>约 3 分钟</span><span>28 题</span><span>10 指纹型</span><span>匿名</span>
+      </div>
+      <button class="btn btn-primary" id="btn-start">开始鉴定</button>
+      <p class="fineprint">
+        本项目为课程娱乐性调查，结果不构成任何科学、医学、心理诊断或职业建议。
+        所有数据匿名收集，仅用于统计分析。
+      </p>
+    </div>
+  </section>
+
+  <!-- ========== 基本信息 ========== -->
+  <section class="screen" id="screen-demo">
+    <p class="kicker">STEP 1 / 3</p>
+    <h2 class="page-title">鉴定所例行登记～</h2>
+    <div class="card">
+      <div class="field">
+        <label for="nickname">少侠！请留下一个华丽的称号！<em>（可留空）</em></label>
+        <input id="nickname" maxlength="12" placeholder="例如：超级无敌暴龙战士" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>性别</label>
+        <div class="seg" data-name="sex">
+          <button type="button" data-v="女">女</button>
+          <button type="button" data-v="男">男</button>
+          <button type="button" data-v="其他">其他</button>
+          <button type="button" data-v="不透露">不透露</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>年龄段</label>
+        <div class="seg" data-name="age">
+          <button type="button" data-v="18岁以下">18 以下</button>
+          <button type="button" data-v="18-22">18–22</button>
+          <button type="button" data-v="23-26">23–26</button>
+          <button type="button" data-v="27岁以上">27 以上</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>利手</label>
+        <div class="seg" data-name="hand">
+          <button type="button" data-v="右">右手</button>
+          <button type="button" data-v="左">左手</button>
+          <button type="button" data-v="双">双手都行</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="btn-demo-next">进入答题</button>
+  </section>
+
+  <!-- ========== 答题 ========== -->
+  <section class="screen" id="screen-quiz">
+    <p class="kicker">STEP 2 / 3</p>
+    <h2 class="page-title">灵魂问卷</h2>
+    <div class="quiz-top">
+      <div class="bar"><i id="quiz-fill"></i></div>
+      <div class="bar-label">
+        <span id="quiz-step">第 1 / 4 页</span>
+        <span id="quiz-count">0 / 28</span>
+      </div>
+    </div>
+    <div id="quiz-list" class="quiz-list"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="btn-quiz-prev">上一页</button>
+      <button class="btn btn-primary" id="btn-quiz-next">下一页</button>
+    </div>
+  </section>
+
+  <!-- ========== 结果 ========== -->
+  <section class="screen" id="screen-result">
+    <p class="kicker">SCAN COMPLETE</p>
+    <h2 class="page-title">你的灵魂雷达</h2>
+    <div class="card">
+      <div id="result-radar" class="radar-wrap"></div>
+      <div class="legend">
+        <span><i class="dot sin"></i>罪值</span>
+        <span><i class="dot virtue"></i>德值</span>
+        <span class="legend-note">数值越高，该倾向越强</span>
+      </div>
+    </div>
+    <div class="card" id="result-verdict"></div>
+    <div class="card">
+      <h3 class="card-title">十四维解读</h3>
+      <div id="result-bars" class="dim-list"></div>
+    </div>
+    <button class="btn btn-primary" id="btn-to-fp">最后一步：录入皮纹 →</button>
+    <p class="fineprint">本结果由自评量表计算，仅供娱乐。它不代表你的道德水平。</p>
+  </section>
+
+  <!-- ========== 皮纹 ========== -->
+  <section class="screen" id="screen-fp">
+    <p class="kicker">STEP 3 / 3</p>
+    <h2 class="page-title">十指皮纹档案</h2>
+    <p class="hint">
+      对着光线看指腹中心的花纹。点下面按钮，有实物对照图和判断方法。看不清选「不确定」即可，不影响提交。
+    </p>
+    <button class="btn btn-ghost btn-sm" id="btn-tutorial">🔍 怎么看自己的指纹？</button>
+    <div id="fp-grid" class="fp-grid"></div>
+    <div class="nav-row">
+      <button class="btn btn-ghost" id="btn-fp-back">返回上一步</button>
+      <button class="btn btn-primary" id="btn-fp-submit">提交鉴定</button>
+    </div>
+  </section>
+
+  <!-- ========== 完成 ========== -->
+  <section class="screen" id="screen-done">
+    <p class="kicker">ARCHIVED</p>
+    <h2 class="page-title">鉴定完成</h2>
+    <div class="card" id="done-card"></div>
+    <div class="nav-row">
+      <button class="btn btn-primary" id="btn-save-card">保存结果卡</button>
+      <button class="btn btn-ghost" id="btn-restart">再测一次</button>
+    </div>
+    <p class="fineprint">
+      感谢参与！你的数据已匿名记录。<br />
+      以上全属「赛博看相」，仅供娱乐，切勿当真。
+    </p>
+  </section>
+
+  <!-- ========== 本地数据后台 ========== -->
+  <section class="screen" id="screen-admin">
+    <p class="kicker">ADMIN</p>
+    <h2 class="page-title">本地数据后台</h2>
+    <p class="hint" id="admin-count">共 0 条记录</p>
+    <div class="nav-row">
+      <button class="btn" id="btn-csv">导出 CSV</button>
+      <button class="btn btn-ghost" id="btn-clear">清空本地记录</button>
+    </div>
+    <div id="admin-table" class="admin-table"></div>
+  </section>
+
+</main>
+
+<!-- ========== 教程弹窗 ========== -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-inner">
+    <button class="modal-close" id="btn-modal-close" aria-label="关闭">×</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
