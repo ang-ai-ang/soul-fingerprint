@@ -555,8 +555,7 @@ window.QUIZ_CONFIG = {
   submitMethod: "POST",
   submitHeaders: {
     "Content-Type": "application/json",
-    "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZmb3lnZm16Zm5ldWVldmVkanFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMzUwODcsImV4cCI6MjExMjcxMTA4N30.vM1JfotTC2pUK4__oy5OVI93TmmVv5ThdUWadHn9f5M",
-    "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZmb3lnZm16Zm5ldWVldmVkanFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMzUwODcsImV4cCI6MjExMjcxMTA4N30.vM1JfotTC2pUK4__oy5OVI93TmmVv5ThdUWadHn9f5M",
+    "apikey": "sb_publishable_aV9JMVV-Zs6nCiwsShd4-w_XMpnXTeN",
     "Prefer": "return=minimal"
   },
 
@@ -1300,15 +1299,33 @@ window.PATTERN_INFO = {
       return;
     }
 
+    var headers = {};
+    var baseHeaders = CFG.submitHeaders || { "Content-Type": "application/json" };
+    Object.keys(baseHeaders).forEach(function (k) { headers[k] = baseHeaders[k]; });
+
+    /* 新版 publishable key（sb_publishable_...）不是 JWT，
+       放进 Authorization: Bearer 会被 PostgREST 当成非法 token 返回 401。
+       旧版 anon key 是 eyJ 开头的 JWT，两个头都要发。 */
+    var apiKey = headers.apikey || "";
+    if (apiKey && apiKey.indexOf("eyJ") !== 0) {
+      delete headers.Authorization;
+    }
+
     var opt = {
       method: CFG.submitMethod || "POST",
-      headers: CFG.submitHeaders || { "Content-Type": "application/json" },
+      headers: headers,
       body: JSON.stringify(CFG.submitWrap ? { id: rec.id, payload: rec } : rec)
     };
     fetch(CFG.submitUrl, opt)
       .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        done(true, "");
+        return res.text().then(function (txt) {
+          if (!res.ok) {
+            var msg = "HTTP " + res.status;
+            if (txt) msg += " · " + txt.slice(0, 180);
+            throw new Error(msg);
+          }
+          done(true, "");
+        });
       })
       .catch(function (e) { done(false, e.message || String(e)); });
   }
