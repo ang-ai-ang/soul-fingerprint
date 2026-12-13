@@ -281,6 +281,10 @@ h1 span{
   filter:drop-shadow(0 0 22px rgba(217,178,106,.25));
 }
 .hand-sub{text-align:center;font-size:13px;color:var(--muted);letter-spacing:.08em;margin:0 0 20px}
+.retry-btn{
+  display:block;margin:16px auto 0;
+  background:rgba(217,178,106,.14);border:1px solid var(--line);color:var(--gold-soft);
+}
 
 /* ===== 得分网格（旧样式，保留兼容） ===== */
 .score-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1263,7 +1267,7 @@ window.PATTERN_INFO = {
   function saveLocal(rec) {
     try {
       var list = JSON.parse(localStorage.getItem("sf_records") || "[]");
-      list.push(rec);
+      if (!list.some(function (r) { return r.id === rec.id; })) list.push(rec);
       localStorage.setItem("sf_records", JSON.stringify(list));
     } catch (e) { /* 隐私模式等，忽略 */ }
   }
@@ -1286,48 +1290,72 @@ window.PATTERN_INFO = {
     btn.textContent = "提交中…";
 
     function done(ok, err) {
-      state.lastRecord = rec;
-      saveLocal(rec);
-      renderDone(rec, ok, err);
-      show("done");
       btn.disabled = false;
       btn.textContent = "提交鉴定";
+      if (state.lastRecord && state.lastRecord.id !== rec.id) {
+        state.lastRecord = rec;
+      }
+      showDone(rec, ok, err);
     }
 
     if (!CFG.submitUrl) {
+      saveLocal(rec);
       done(true, "");
       return;
     }
+    postRecord(rec, done);
+  }
 
-    var headers = {};
-    var baseHeaders = CFG.submitHeaders || { "Content-Type": "application/json" };
-    Object.keys(baseHeaders).forEach(function (k) { headers[k] = baseHeaders[k]; });
+  /* 提交：网络失败自动重试 3 次 */
+  function postRecord(rec, done) {
+    var attempt = 0;
 
-    /* 新版 publishable key（sb_publishable_...）不是 JWT，
-       放进 Authorization: Bearer 会被 PostgREST 当成非法 token 返回 401。
-       旧版 anon key 是 eyJ 开头的 JWT，两个头都要发。 */
-    var apiKey = headers.apikey || "";
-    if (apiKey && apiKey.indexOf("eyJ") !== 0) {
-      delete headers.Authorization;
+    function headers() {
+      var h = {};
+      var base = CFG.submitHeaders || { "Content-Type": "application/json" };
+      Object.keys(base).forEach(function (k) { h[k] = base[k]; });
+      /* publishable key 不是 JWT，放进 Authorization 会被判非法 */
+      var key = h.apikey || "";
+      if (key && key.indexOf("eyJ") !== 0) delete h.Authorization;
+      return h;
     }
 
-    var opt = {
-      method: CFG.submitMethod || "POST",
-      headers: headers,
-      body: JSON.stringify(CFG.submitWrap ? { id: rec.id, payload: rec } : rec)
-    };
-    fetch(CFG.submitUrl, opt)
-      .then(function (res) {
-        return res.text().then(function (txt) {
-          if (!res.ok) {
-            var msg = "HTTP " + res.status;
-            if (txt) msg += " · " + txt.slice(0, 180);
-            throw new Error(msg);
-          }
-          done(true, "");
-        });
+    function once() {
+      attempt++;
+      fetch(CFG.submitUrl, {
+        method: CFG.submitMethod || "POST",
+        headers: headers(),
+        body: JSON.stringify(CFG.submitWrap ? { id: rec.id, payload: rec } : rec)
       })
-      .catch(function (e) { done(false, e.message || String(e)); });
+        .then(function (res) {
+          return res.text().then(function (txt) {
+            if (!res.ok) {
+              throw new Error("HTTP " + res.status + (txt ? " · " + txt.slice(0, 180) : ""));
+            }
+            done(true, "");
+          });
+        })
+        .catch(function (e) {
+          var msg = (e && e.message) ? e.message : String(e);
+          var network = /Failed to fetch|NetworkError|Load failed|Network request failed/i.test(msg);
+          if (network && attempt < 3) {
+            setTimeout(once, 1500);
+            return;
+          }
+          done(false, network
+            ? "连不上服务器（已重试 " + attempt + " 次），可能是网络不稳定或被拦截"
+            : msg);
+        });
+    }
+
+    once();
+  }
+
+  function showDone(rec, ok, err) {
+    state.lastRecord = rec;
+    saveLocal(rec);
+    renderDone(rec, ok, err);
+    show("done");
   }
 
   function renderDone(rec, ok, err) {
@@ -1351,7 +1379,23 @@ window.PATTERN_INFO = {
       "</div>" +
       '<p class="fineprint" style="margin-top:16px">编号：' + esc(rec.id) + "<br>" +
         (ok ? "数据已记录，感谢参与。" : "网络提交失败（" + esc(err) + "），已暂存在本机，可稍后重试或联系研究者。") +
-      "</p>";
+      "</p>" +
+      (ok ? "" : '<button class="btn btn-sm retry-btn" id="btn-retry">↻ 重新提交这条记录</button>') +
+      "";
+
+    if (!ok && state.lastRecord) {
+      var rb = $("#btn-retry");
+      if (rb) {
+        rb.addEventListener("click", function () {
+          rb.disabled = true;
+          rb.textContent = "提交中…";
+          postRecord(state.lastRecord, function (ok2, err2) {
+            renderDone(state.lastRecord, ok2, err2);
+            if (ok2) toast("提交成功！");
+          });
+        });
+      }
+    }
   }
 
   /* ---------------- 结果卡（canvas 导出 PNG） ---------------- */
