@@ -551,12 +551,17 @@ window.QUIZ_CONFIG = {
   /* ---------- 数据回收（不填也能用，数据只存在被试本机）----------
    * 具体填法见《新手操作手册.md》第 4 步
    */
-  submitUrl: "",
+  submitUrl: "https://vfoygfmzfneueevedjqm.supabase.co/rest/v1/records",
   submitMethod: "POST",
-  submitHeaders: { "Content-Type": "application/json" },
+  submitHeaders: {
+    "Content-Type": "application/json",
+    "apikey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZmb3lnZm16Zm5ldWVldmVkanFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMzUwODcsImV4cCI6MjExMjcxMTA4N30.vM1JfotTC2pUK4__oy5OVI93TmmVv5ThdUWadHn9f5M",
+    "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZmb3lnZm16Zm5ldWVldmVkanFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxMzUwODcsImV4cCI6MjExMjcxMTA4N30.vM1JfotTC2pUK4__oy5OVI93TmmVv5ThdUWadHn9f5M",
+    "Prefer": "return=minimal"
+  },
 
   /* Supabase 方案要改成 true（提交时包一层 {id, payload}） */
-  submitWrap: false,
+  submitWrap: true,
 
   /* 答题时长低于这个秒数，会在记录里标记为可疑，分析时剔除 */
   minDurationSec: 60
